@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { X, HeartHandshake } from "lucide-react";
-import { topics } from "./content";
+import { topics, encouragement, support } from "./content";
 function Breath() {
   const [step, set] = useState(0);
   useEffect(() => {
@@ -15,7 +15,14 @@ function Breath() {
 }
 export function Share({ close }: { close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [page, set] = useState("start");
+  const [page, set] = useState<
+    "start" | "topics" | "breath" | "urgent" | string[]
+  >("start");
+  const [index, setIndex] = useState(0);
+  function openTips(tips: string[]) {
+    setIndex(0);
+    set(tips);
+  }
   useEffect(() => {
     ref.current?.showModal();
   }, []);
@@ -52,7 +59,7 @@ export function Share({ close }: { close: () => void }) {
         <>
           <p>Bạn muốn chia sẻ về điều gì?</p>
           {Object.entries(topics).map(([key, value]) => (
-            <button key={key} onClick={() => set(value)}>
+            <button key={key} onClick={() => openTips(value)}>
               {key}
             </button>
           ))}
@@ -69,26 +76,23 @@ export function Share({ close }: { close: () => void }) {
         </p>
       ) : (
         <>
-          <p aria-live="polite">{page}</p>
+          <p aria-live="polite">{page[index]}</p>
+          <button
+            className="primary"
+            onClick={() => setIndex((i) => (i + 1) % page.length)}
+          >
+            {page === encouragement ? "Lời động viên khác" : "Gợi ý khác"}
+          </button>
           {relax}
-          <button
-            onClick={() =>
-              set(
-                "Bạn không cần phải tự giải quyết mọi chuyện một mình. Tìm người đáng tin cậy để chia sẻ cũng là một cách rất dũng cảm.",
-              )
-            }
-          >
-            Đọc lời động viên
-          </button>
-          <button
-            onClick={() =>
-              set(
-                "Bạn có thể tìm thầy cô, nhân viên tư vấn học đường, cha mẹ, người giám hộ hoặc người lớn mà bạn tin tưởng.",
-              )
-            }
-          >
-            Tìm người hỗ trợ
-          </button>
+          {page !== encouragement && (
+            <button onClick={() => openTips(encouragement)}>
+              Đọc lời động viên
+            </button>
+          )}
+          {page !== support && (
+            <button onClick={() => openTips(support)}>Tìm người hỗ trợ</button>
+          )}
+          <button onClick={() => set("topics")}>Chọn chủ đề khác</button>
         </>
       )}
       {page !== "urgent" && (

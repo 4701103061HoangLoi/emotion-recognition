@@ -40,6 +40,29 @@ assert(el("dialog").open);
 await click("Mình muốn chia sẻ");
 await click("Bạn bè");
 assert.match(el("dialog p").textContent, /Hiểu lầm/);
+for (const topic of [
+  "Bạn bè",
+  "Học tập",
+  "Gia đình",
+  "Không rõ lý do",
+  "Chuyện khác",
+]) {
+  await click("Chọn chủ đề khác");
+  await click(topic);
+  const tips = new Set();
+  for (let i = 0; i < 4; i++) {
+    tips.add(el("dialog p").textContent);
+    await click("Gợi ý khác");
+  }
+  assert.equal(tips.size, 4);
+  assert.equal(el("dialog p").textContent, [...tips][0]);
+}
+await click("Đọc lời động viên");
+const first = el("dialog p").textContent;
+await click("Lời động viên khác");
+assert.notEqual(el("dialog p").textContent, first);
+await click("Tìm người hỗ trợ");
+assert.match(el("dialog p").textContent, /thầy cô/);
 await click("Thử thư giãn");
 await click("Dừng");
 await click("Để lúc khác nhé");
