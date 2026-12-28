@@ -15,14 +15,20 @@ export function decode(scores: Float32Array): Prediction {
   const weights = Array.from(scores, (x) => Math.exp(x - max));
   const total = weights.reduce((sum, x) => sum + x, 0);
   const p = weights.map((x) => x / total);
-  const emotion = (["neutral", "happy", undefined, "sad"] as const)[
-    scores.indexOf(max)
-  ];
-  if (!emotion || 1 / total < 0.6) return unknown;
+  const winner = scores.indexOf(max);
+  const emotion = (["neutral", "happy", undefined, "sad"] as const)[winner];
+  if (!emotion) return unknown;
+  // FER+ often favors neutral when sadness is the other plausible class.
+  if (emotion === "sad") {
+    const runnerUp = Math.max(...p.filter((_, i) => i !== winner));
+    if (p[3] < 0.5 || p[3] - runnerUp < 0.12) return unknown;
+  } else if (p[winner] < 0.6 || (emotion === "neutral" && p[3] >= 0.2)) {
+    return unknown;
+  }
   return {
     emotion,
     source: "camera",
-    confidence: p[scores.indexOf(max)],
+    confidence: p[winner],
     probabilities: { happy: p[1], sad: p[3], neutral: p[0] },
   };
 }
