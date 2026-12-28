@@ -18,6 +18,7 @@ export function useRecognition(
     const filter = createFilter();
     let cancelled = false;
     let timer: number;
+    let started = 0;
     let worker: Worker;
     let deadline = window.setTimeout(fail, 12000);
     function waitForFrame() {
@@ -50,6 +51,7 @@ export function useRecognition(
         return;
       }
       try {
+        started = performance.now();
         const frame = await createImageBitmap(el);
         if (cancelled) {
           frame.close();
@@ -90,8 +92,19 @@ export function useRecognition(
         waitForFrame();
         const stable = filter(data);
         if (stable) receive(stable);
-        else report("AI đang phân tích…");
-        timer = window.setTimeout(sample, 250);
+        else
+          receive({
+            emotion: "unknown",
+            source: "camera",
+            faceDetected: true,
+            probabilities: null,
+            confidence: null,
+            message: "Đã thấy khuôn mặt. AI đang phân tích…",
+          });
+        timer = window.setTimeout(
+          sample,
+          Math.max(0, 200 - (performance.now() - started)),
+        );
       };
       if (ready.current) {
         waitForFrame();

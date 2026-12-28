@@ -6,6 +6,7 @@ export type Prediction = {
   confidence: number | null;
   source: "camera" | "manual" | "demo";
   message?: string;
+  faceDetected?: boolean;
 };
 export interface EmotionClassifier {
   initialize(): Promise<void>;

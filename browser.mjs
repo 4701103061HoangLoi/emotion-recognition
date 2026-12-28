@@ -45,8 +45,8 @@ try {
   assert.equal(await p.locator("meter").count(), 3);
   assert(await p.evaluate(() => document.body.scrollHeight <= 720));
   await p
-    .getByRole("status")
-    .filter({ hasText: /Chưa nhận diện rõ/ })
+    .locator(".bubble")
+    .filter({ hasText: /Chưa thấy khuôn mặt/ })
     .waitFor({ timeout: 30000 });
   const track = await p.evaluateHandle(
     () => document.querySelector("video").srcObject.getTracks()[0],
@@ -58,7 +58,7 @@ try {
   await p.reload();
   await click("Bật camera");
   await p
-    .getByRole("status")
+    .locator(".bubble")
     .filter({ hasText: /Không thể chạy AI/ })
     .waitFor({ timeout: 15000 });
   await p.locator(".sad").click();

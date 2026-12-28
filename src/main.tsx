@@ -34,7 +34,8 @@ function App() {
     (prediction) => {
       if (prediction.emotion === "sad" && previous.current !== "sad")
         show(true);
-      previous.current = prediction.emotion;
+      if (prediction.emotion !== "unknown" || !prediction.faceDetected)
+        previous.current = prediction.emotion;
       select(prediction);
       report(prediction.message || "");
     },
@@ -219,11 +220,7 @@ function App() {
               {mood ? (
                 moods[mood][2]
               ) : live ? (
-                result?.message ? (
-                  "Mình chưa nhận diện rõ. Bạn có thể chọn biểu cảm bên dưới nhé!"
-                ) : (
-                  "Hãy nhìn vào camera nhé!"
-                )
+                result?.message || status || "Hãy nhìn vào camera nhé!"
               ) : (
                 <>
                   <b>Xin chào! Mình là Buddy!</b>Bạn đang cảm thấy thế nào?
@@ -338,7 +335,9 @@ function App() {
           <span role="status">
             {confirmed
               ? "Đã xác nhận · AI đang tạm dừng."
-              : status ||
+              : (live && !mood
+                  ? "Bạn có thể chọn biểu cảm thủ công bất cứ lúc nào."
+                  : status) ||
                 (result?.confidence
                   ? "Độ tin cậy của mô hình " +
                     Math.round(result.confidence * 100) +

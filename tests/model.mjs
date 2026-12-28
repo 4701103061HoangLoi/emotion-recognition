@@ -7,8 +7,62 @@ const vite = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 try {
-  const { decode, grayscale } = await vite.ssrLoadModule("/src/fer.ts");
+  const { decode, grayscale, rgb, needsSecondView } =
+    await vite.ssrLoadModule("/src/fer.ts");
   const { createFilter } = await vite.ssrLoadModule("/src/stability.ts");
+  const { alignment, faceRegion } =
+    await vite.ssrLoadModule("/src/alignment.ts");
+  const points = [
+    [38.2946, 51.6963],
+    [73.5318, 51.5014],
+    [56.0252, 71.7366],
+    [56.1396, 92.2848],
+  ];
+  const transform = alignment(
+    points.map(([x, y]) => ({ x: (2 * x + 12) / 640, y: (2 * y + 7) / 480 })),
+    640,
+    480,
+  );
+  assert(
+    transform.every(
+      (n, i) => Math.abs(n - [0.5, 0, 0, 0.5, -6, -3.5][i]) < 1e-5,
+    ),
+  );
+  assert.equal(alignment([], 640, 480), undefined);
+  const pixels = new Uint8ClampedArray(112 * 112 * 4);
+  pixels.set([255, 0, 128, 255]);
+  const planes = rgb({ width: 112, height: 112, data: pixels });
+  assert.equal(planes[0], 1);
+  assert.equal(planes[112 * 112], -1);
+  assert(Math.abs(planes[2 * 112 * 112] - 1 / 255) < 1e-6);
+  const ambiguous = Float32Array.from([65, 1, 1, 29, 1, 1, 1, 1], Math.log);
+  assert(needsSecondView(ambiguous));
+  const second = Float32Array.of(0, 0, 0, 0, 0, 6, 0);
+  assert.equal(decode(ambiguous, second).emotion, "sad");
+  for (const i of [0, 1, 2, 3, 6]) {
+    const unsupported = new Float32Array(7);
+    unsupported[i] = 6;
+    assert.equal(decode(ambiguous, unsupported).emotion, "unknown");
+  }
+  const edge = { originX: -2, originY: 5, width: 100, height: 100 };
+  assert.deepEqual(faceRegion(edge, 640, 480), [0, 5, 98, 100]);
+  assert.equal(faceRegion({ ...edge, originX: -20 }, 640, 480), undefined);
+  assert(!needsSecondView(Float32Array.of(0, 0, 0, 6, 0, 0, 0, 0)));
+  for (const emotion of ["happy", "neutral", "sad"]) {
+    const quick = createFilter();
+    const clear = { emotion, confidence: 0.75 };
+    assert.equal(quick(clear), undefined);
+    assert.equal(quick(clear), clear);
+    const uncertain = { emotion: "unknown", faceDetected: true };
+    const weak = { emotion, confidence: 0.61 };
+    const tolerant = createFilter();
+    assert.equal(tolerant(weak), undefined);
+    assert.equal(tolerant(uncertain), uncertain);
+    assert.equal(tolerant(weak), undefined);
+    assert.equal(tolerant(weak), weak);
+    tolerant({ emotion: "unknown", faceDetected: false });
+    assert.equal(tolerant(weak), undefined);
+  }
   const filter = createFilter();
   assert.deepEqual(
     [
@@ -27,7 +81,7 @@ try {
       undefined,
       undefined,
       undefined,
-      undefined,
+      "happy",
       "happy",
       undefined,
       "unknown",
@@ -103,6 +157,24 @@ try {
     ),
   );
   ort.env.wasm.wasmBinary = Uint8Array.from(wasm("ort-wasm-")).buffer;
+  const mobile = await ort.InferenceSession.create(
+    readFileSync("dist/models/mobilefacenet.onnx"),
+    { logSeverityLevel: 3 },
+  );
+  try {
+    const { label } = await mobile.run({
+      data: new ort.Tensor(
+        "float32",
+        new Float32Array(3 * 112 * 112),
+        [1, 3, 112, 112],
+      ),
+    });
+    assert.deepEqual(label.dims, [1, 7]);
+    assert(label.data.every(Number.isFinite));
+    assert.equal(label.data.indexOf(Math.max(...label.data)), 4);
+  } finally {
+    await mobile.release();
+  }
   const session = await ort.InferenceSession.create(
     readFileSync("dist/models/emotion-ferplus-8.onnx"),
   );

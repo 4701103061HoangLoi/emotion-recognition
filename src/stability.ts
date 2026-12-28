@@ -1,11 +1,24 @@
 import type { Prediction } from "./classifier";
 
 export function createFilter() {
-  let candidate: Prediction["emotion"] | undefined;
-  let count = 0;
+  const recent: Prediction[] = [];
   return (prediction: Prediction) => {
-    count = prediction.emotion === candidate ? count + 1 : 1;
-    candidate = prediction.emotion;
-    if (candidate === "unknown" || count >= 3) return prediction;
+    if (prediction.emotion === "unknown" && !prediction.faceDetected) {
+      recent.length = 0;
+      return prediction;
+    }
+    recent.push(prediction);
+    if (recent.length > 4) recent.shift();
+    if (prediction.emotion === "unknown") return prediction;
+    const previous = recent.at(-2);
+    const strongPair =
+      previous?.emotion === prediction.emotion &&
+      (previous.confidence ?? 0) >= 0.7 &&
+      (prediction.confidence ?? 0) >= 0.7;
+    if (
+      strongPair ||
+      recent.filter((p) => p.emotion === prediction.emotion).length >= 3
+    )
+      return prediction;
   };
 }

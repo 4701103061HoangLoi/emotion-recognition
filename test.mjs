@@ -106,8 +106,7 @@ async function respond(emotion) {
   await wait(25);
 }
 await respond("sad");
-await wait(255);
-await respond("sad");
+assert.match(el(".bubble").textContent, /Đã thấy khuôn mặt/);
 assert(!el("dialog"));
 await wait(255);
 await respond("sad");
@@ -129,7 +128,7 @@ assert(!el("dialog"));
 await click("Quay lại camera");
 worker.onerror();
 await wait(25);
-assert.match(el("[role=status]").textContent, /Không thể chạy AI/);
+assert.match(el(".bubble").textContent, /Không thể chạy AI/);
 await click("Tắt camera");
 await click("Bật camera");
 stopped = false;
@@ -142,7 +141,7 @@ window.setTimeout = (fn, ms) => setTimer(fn, ms === 12000 ? 40 : ms);
 await click("Bật camera");
 await wait(60);
 assert(worker.terminated);
-assert.match(el("[role=status]").textContent, /chọn thủ công/);
+assert.match(el(".bubble").textContent, /chọn thủ công/);
 window.setTimeout = setTimer;
 await click("Tắt camera");
 await click("Bật camera");
