@@ -27,13 +27,21 @@
 - MediaPipe FaceDetector xử lý ảnh và giải mã hộp mặt. Chỉ phân tích khi phát hiện đúng một mặt trong hình (cho phép hộp vượt tối đa 5% mỗi chiều) với điểm phát hiện từ 0,6. Góc nghiêng, che mặt và ánh sáng có thể làm sai kết quả.
 - Mô hình và WASM được phục vụ cùng ứng dụng. Khung hình chỉ xử lý trong trình duyệt. Phiên suy luận được dùng lại trong trang. Không lưu ảnh hay lịch sử.
 
+## Face Landmarker
+
+[Google MediaPipe FP16 v1](https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task) · [Thông tin mô hình](https://huggingface.co/litert-community/MediaPipe-FaceLandmarker) · [Apache 2.0](../public/models/Apache-2.0.txt).
+
+- Tệp `public/models/face_landmarker.task`, SHA-256 `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff`. MediaPipe xử lý khung hình và trả hệ số chuyển động. Các hệ số không phải xác suất cảm xúc.
+- Xét trực tiếp từng khung hình. Khóe miệng hạ kết hợp với nhướng đầu trong lông mày hoặc với chuyển động đồng thời của môi dưới và mí mắt là tín hiệu kiểm tra chéo. Bỏ qua tín hiệu nếu cười rõ hoặc nhắm mắt.
+- Khi có tín hiệu và FER+ xếp Bình thường hoặc Buồn đầu tiên, luôn kiểm tra thêm MobileFaceNet. Nếu MobileFaceNet xếp Buồn đầu tiên với điểm ít nhất 60%, dùng trọng số 70% MobileFaceNet và 30% FER+ trước khi áp dụng các ngưỡng quyết định. Những trường hợp khác giữ cách tính cũ. Không suy ra Buồn chỉ từ chuyển động. Các ngưỡng và trọng số là lựa chọn thử nghiệm, chưa hiệu chuẩn trên webcam thực.
+
 ## Nhận diện liên tục
 
-Web Worker nhận một khung hình tại một thời điểm. Hai lần bắt đầu lấy mẫu cách nhau tối thiểu 200 ms, kể cả thời gian suy luận. Chấp nhận hai dự đoán liên tiếp cùng nhãn nếu cả hai đạt từ 70%, hoặc ba trong bốn lần gần nhất cùng nhãn với lần hiện tại. Khi mất mặt, thấy nhiều mặt hoặc mặt vượt khung quá 5% theo một chiều, xóa bộ lọc ngay. Một khung chưa rõ biểu cảm vẫn trả unknown nhưng không xóa các phiếu trước nếu còn thấy mặt. Các thanh dùng điểm của khung đã được chấp nhận gần nhất. Khi không đủ điều kiện nhận diện, ứng dụng xóa ngay điểm và nhãn cũ. Đóng Góc chia sẻ sẽ không mở lại hộp thoại nếu nhãn Buồn vẫn giữ nguyên.
+Web Worker nhận một khung hình tại một thời điểm. Chu kỳ lấy mẫu thông thường là 200 ms tính cả suy luận, giảm xuống 150 ms khi chuyển động và MobileFaceNet cùng ủng hộ kết quả Buồn. Chấp nhận hai dự đoán liên tiếp cùng nhãn nếu cả hai đạt từ 70% hoặc đều là Buồn có tín hiệu chuyển động và MobileFaceNet đồng thuận, hoặc ba trong bốn lần gần nhất cùng nhãn với lần hiện tại. Khi mất mặt, thấy nhiều mặt hoặc mặt vượt khung quá 5% theo một chiều, xóa bộ lọc ngay. Một khung chưa rõ biểu cảm vẫn trả unknown nhưng không xóa các phiếu trước nếu còn thấy mặt. Các thanh hiển thị điểm ngay khi khung đầu tiên đủ rõ, trước khi xác nhận nhãn. Khi không đủ điều kiện nhận diện, ứng dụng xóa ngay điểm và nhãn cũ. Đóng Góc chia sẻ sẽ không mở lại hộp thoại nếu nhãn Buồn vẫn giữ nguyên.
 
 ## Kiểm tra nhầm lẫn giữa Buồn và Bình thường
 
-So sánh với bản FER+ đã chỉnh ngưỡng trên các hàng sad và neutral của [FER2013 Enhanced](https://huggingface.co/datasets/abhilash88/fer2013-enhanced/blob/main/test.parquet). Dùng ảnh xám 48 × 48, phóng lên 64 × 64 cho FER+. Với MobileFaceNet, mô phỏng căn mặt bằng cách phóng lên 94 × 94, lặp viền trên 16, dưới 2 và hai bên 9 pixel, lặp kênh xám thành RGB.
+Bảng dưới đây đo phiên bản trước khi thêm Face Landmarker. So sánh với bản FER+ đã chỉnh ngưỡng trên các hàng sad và neutral của [FER2013 Enhanced](https://huggingface.co/datasets/abhilash88/fer2013-enhanced/blob/main/test.parquet). Dùng ảnh xám 48 × 48, phóng lên 64 × 64 cho FER+. Với MobileFaceNet, mô phỏng căn mặt bằng cách phóng lên 94 × 94, lặp viền trên 16, dưới 2 và hai bên 9 pixel, lặp kênh xám thành RGB.
 
 | Nhóm | Nhãn | Số ảnh | Trả Buồn trước → sau | Trả Bình thường trước → sau |
 | --- | --- | ---: | ---: | ---: |

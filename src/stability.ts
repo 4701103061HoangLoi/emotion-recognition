@@ -13,8 +13,9 @@ export function createFilter() {
     const previous = recent.at(-2);
     const strongPair =
       previous?.emotion === prediction.emotion &&
-      (previous.confidence ?? 0) >= 0.7 &&
-      (prediction.confidence ?? 0) >= 0.7;
+      ((previous.motionAgreement && prediction.motionAgreement) ||
+        ((previous.confidence ?? 0) >= 0.7 &&
+          (prediction.confidence ?? 0) >= 0.7));
     if (
       strongPair ||
       recent.filter((p) => p.emotion === prediction.emotion).length >= 3

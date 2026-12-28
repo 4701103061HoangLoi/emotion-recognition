@@ -19,7 +19,7 @@ Mở http://localhost:4173 và giữ terminal chạy. Lần cài đặt đầu c
 - [Kịch bản 45 giây và lời dẫn khi camera gặp sự cố](docs/demo-script.md)
 - [Danh sách kiểm tra tại trường](docs/testing-checklist.md)
 
-Nhấn **Bật camera**, cấp quyền và nhìn thẳng vào ống kính. AI cần hai dự đoán liên tiếp cùng nhãn đạt từ 70% hoặc ba dự đoán cùng nhãn trong bốn lần gần nhất. Nếu Buddy đã thấy mặt nhưng chưa rõ biểu cảm, hãy giữ nét mặt trong giây lát hoặc chọn thủ công. Ba thanh có thể cộng lại dưới 100% vì các mô hình còn có những lớp khác. Điểm mô hình không cho biết chắc cảm xúc thật. Ánh sáng, khoảng cách và góc mặt có thể làm sai kết quả.
+Nhấn **Bật camera**, cấp quyền và nhìn thẳng vào ống kính. AI tự phân tích ngay khi camera và mô hình sẵn sàng. Các thanh điểm xuất hiện từ khung hình đủ rõ đầu tiên. Để xác nhận nhãn, AI cần hai dự đoán liên tiếp cùng nhãn đạt từ 70%, hai lần nhận diện Buồn có thêm tín hiệu chuyển động đồng thuận, hoặc ba dự đoán cùng nhãn trong bốn lần gần nhất. Nếu Buddy đã thấy mặt nhưng chưa rõ biểu cảm, hãy giữ nét mặt trong giây lát hoặc chọn thủ công. Ba thanh có thể cộng lại dưới 100% vì các mô hình còn có những lớp khác. Điểm mô hình không cho biết chắc cảm xúc thật. Ánh sáng, khoảng cách và góc mặt có thể làm sai kết quả.
 
 Nhấn **Đúng** để giữ kết quả, **Tiếp tục** để phân tích lại hoặc **Chọn lại** để chuyển sang thủ công. Có thể chọn thủ công ngay cả khi AI đang tải. Sau 12 giây chờ khởi động hoặc 5 giây không nhận được phản hồi khi đang chạy, ứng dụng báo lỗi và cho phép thử lại bằng cách tắt rồi bật camera.
 

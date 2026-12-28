@@ -11,6 +11,9 @@ Dùng đúng laptop, webcam, máy chiếu và vị trí sân khấu dự kiến.
 
 ## Kiểm tra nhận diện
 
+- [ ] Thử lần lượt nét mặt tự nhiên, cười và hạ khóe miệng kết hợp nhướng phần trong lông mày. Kiểm tra AI tự chạy ngay sau khi bật camera, không yêu cầu thêm thao tác. Chỉ cúi đầu hoặc chớp mắt không được tự kích hoạt Góc chia sẻ.
+
+
 - [ ] Thử ánh sáng đều, nắng gắt, thiếu sáng và ngược sáng. Khi khó nhận diện, xoay người về phía nguồn sáng hoặc đổi vị trí camera.
 - [ ] Thử với vài tình nguyện viên lần lượt, ở khoảng 0,5 m, 1 m và 1,5 m. Giữ trọn mặt trong khung. Kiểm tra độ ổn định khi mỉm cười và khi thả lỏng mặt.
 - [ ] Rời khung rồi thử hai người cùng xuất hiện. Khi máy không thấy đúng một mặt, nhãn và điểm cũ phải biến mất.

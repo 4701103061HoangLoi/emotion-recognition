@@ -97,13 +97,16 @@ export function useRecognition(
             emotion: "unknown",
             source: "camera",
             faceDetected: true,
-            probabilities: null,
+            probabilities: data.probabilities,
             confidence: null,
             message: "Đã thấy khuôn mặt. AI đang phân tích…",
           });
         timer = window.setTimeout(
           sample,
-          Math.max(0, 200 - (performance.now() - started)),
+          Math.max(
+            0,
+            (data.motionAgreement ? 150 : 200) - (performance.now() - started),
+          ),
         );
       };
       if (ready.current) {

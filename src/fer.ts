@@ -18,10 +18,11 @@ function softmax(scores: Float32Array) {
   return weights.map((x) => x / total);
 }
 
-export function needsSecondView(scores: Float32Array) {
+export function needsSecondView(scores: Float32Array, motion = false) {
   if (scores.length !== 8 || !scores.every(Number.isFinite)) return false;
   const top = scores.indexOf(Math.max(...scores));
   if (top !== 0 && top !== 3) return false;
+  if (motion) return true;
   const sad = softmax(scores)[3];
   return top === 3 ? sad < 0.8 : sad >= 0.05;
 }
@@ -29,16 +30,23 @@ export function needsSecondView(scores: Float32Array) {
 export function decode(
   scores: Float32Array,
   second?: Float32Array,
+  motion = false,
 ): Prediction {
   if (scores.length !== 8 || !scores.every(Number.isFinite)) return unknown;
   let p = softmax(scores);
+  let agreement = false;
   if (second) {
     if (second.length !== 7 || !second.every(Number.isFinite)) return unknown;
     const q = softmax(second);
     const top = q.indexOf(Math.max(...q));
-    if (!needsSecondView(scores) || (top !== 4 && top !== 5)) return unknown;
+    if (!needsSecondView(scores, motion) || (top !== 4 && top !== 5))
+      return unknown;
     // Match MobileFaceNet to FER+ order. Only FER+ has contempt.
-    p = [4, 3, 6, 5, 0, 1, 2, 7].map((j, i) => (p[i] + (q[j] ?? 0)) / 2);
+    agreement = motion && top === 5 && q[5] >= 0.6;
+    const weight = agreement ? 0.7 : 0.5;
+    p = [4, 3, 6, 5, 0, 1, 2, 7].map(
+      (j, i) => (1 - weight) * p[i] + weight * (q[j] ?? 0),
+    );
   }
   const winner = p.indexOf(Math.max(...p));
   const emotion = (["neutral", "happy", undefined, "sad"] as const)[winner];
@@ -57,6 +65,7 @@ export function decode(
     emotion,
     source: "camera",
     confidence: p[winner],
+    motionAgreement: agreement && emotion === "sad",
     probabilities: { happy: p[1], sad: p[3], neutral: p[0] },
   };
 }
@@ -103,7 +112,11 @@ export class Fer implements EmotionClassifier {
       { executionProviders: ["wasm"] },
     );
   }
-  async predict(face: ImageData, aligned?: () => ImageData | undefined) {
+  async predict(
+    face: ImageData,
+    aligned?: () => ImageData | undefined,
+    motion = false,
+  ) {
     if (!this.session) throw new Error("AI chưa sẵn sàng");
     const result = await this.session.run({
       Input3: new ort.Tensor("float32", grayscale(face), [1, 1, 64, 64]),
@@ -111,7 +124,7 @@ export class Fer implements EmotionClassifier {
     const output = result.Plus692_Output_0;
     if (!(output.data instanceof Float32Array))
       throw new Error("Sai kiểu đầu ra FER+");
-    if (this.second && needsSecondView(output.data)) {
+    if (this.second && needsSecondView(output.data, motion)) {
       const image = aligned?.();
       if (image) {
         const { label } = await this.second.run({
@@ -119,7 +132,7 @@ export class Fer implements EmotionClassifier {
         });
         if (!(label.data instanceof Float32Array))
           throw new Error("Sai kiểu đầu ra MobileFaceNet");
-        return decode(output.data, label.data);
+        return decode(output.data, label.data, motion);
       }
     }
     return decode(output.data);

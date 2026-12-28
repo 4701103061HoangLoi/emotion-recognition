@@ -7,6 +7,7 @@ export type Prediction = {
   source: "camera" | "manual" | "demo";
   message?: string;
   faceDetected?: boolean;
+  motionAgreement?: boolean;
 };
 export interface EmotionClassifier {
   initialize(): Promise<void>;

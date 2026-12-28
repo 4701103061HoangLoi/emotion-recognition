@@ -106,7 +106,8 @@ globalThis.Worker = class {
   terminate() {
     this.terminated = true;
   }
-  postMessage() {
+  postMessage(data) {
+    this.last = data;
     frames++;
   }
 };
@@ -118,6 +119,7 @@ assert.equal(document.querySelectorAll("meter").length, 3);
 worker.onmessage({ data: "ready" });
 await wait(300);
 assert.equal(frames, 1);
+assert.equal(typeof worker.last.close, "function");
 async function respond(emotion) {
   const data = {
     emotion,
@@ -131,6 +133,7 @@ async function respond(emotion) {
 await respond("sad");
 assert.match(el(".bubble").textContent, /Đã thấy khuôn mặt/);
 assert(!el("dialog"));
+assert.equal(document.querySelectorAll("meter")[1].value, 0.8);
 await wait(255);
 await respond("sad");
 assert(el("dialog").open);
@@ -149,6 +152,8 @@ await wait(25);
 assert.match(el(".chosen").textContent, /Bạn đã chọn Vui/);
 assert(!el("dialog"));
 await click("Quay lại camera");
+worker.onmessage({ data: "ready" });
+await wait(20);
 worker.onerror();
 await wait(25);
 assert.match(el(".bubble").textContent, /Không thể chạy AI/);

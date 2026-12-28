@@ -9,6 +9,23 @@ const vite = await createServer({
 try {
   const { decode, grayscale, rgb, needsSecondView } =
     await vite.ssrLoadModule("/src/fer.ts");
+  const { measure, supportsSad } = await vite.ssrLoadModule("/src/motion.ts");
+  const base = measure([]);
+  const sadMotion = measure([
+    { categoryName: "mouthFrownLeft", score: 0.23 },
+    { categoryName: "mouthFrownRight", score: 0.21 },
+    { categoryName: "browInnerUp", score: 0.24 },
+  ]);
+  assert(supportsSad(sadMotion));
+  for (const motion of [
+    { brow: 0.4 },
+    { blink: 0.4 },
+    { frown: 0.7 },
+    { ...sadMotion, smile: 0.7 },
+    { ...sadMotion, blink: 0.8 },
+  ]) {
+    assert(!supportsSad({ ...base, ...motion }));
+  }
   const { createFilter } = await vite.ssrLoadModule("/src/stability.ts");
   const { alignment, faceRegion } =
     await vite.ssrLoadModule("/src/alignment.ts");
@@ -63,6 +80,23 @@ try {
     tolerant({ emotion: "unknown", faceDetected: false });
     assert.equal(tolerant(weak), undefined);
   }
+  const neutral = Float32Array.of(6, 0, 0, 0, 0, 0, 0, 0);
+  assert(!needsSecondView(neutral));
+  assert(needsSecondView(neutral, true));
+  const motionResult = decode(neutral, second, true);
+  assert.equal(motionResult.emotion, "sad");
+  assert(motionResult.motionAgreement);
+  assert.equal(
+    decode(neutral, Float32Array.of(0, 0, 0, 0, 6, 0, 0), true).emotion,
+    "neutral",
+  );
+  assert.equal(
+    decode(neutral, Float32Array.of(6, 0, 0, 0, 0, 0, 0), true).emotion,
+    "unknown",
+  );
+  const motionFilter = createFilter();
+  assert(!motionFilter(motionResult));
+  assert.equal(motionFilter(motionResult).emotion, "sad");
   const filter = createFilter();
   assert.deepEqual(
     [
