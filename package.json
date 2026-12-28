@@ -1,0 +1,29 @@
+{
+  "name": "mood-buddy",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "npm run build && node tests/model.mjs && node test.mjs",
+    "test:browser": "node browser.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito": "^6.0.1",
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "lucide-react": "^1.96.0",
+    "onnxruntime-web": "^1.31.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^26.1.0",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}
